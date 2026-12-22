@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Clockmaker's Last Hour — Escape Room</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b0e1a;color:#f3e9d2;font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+#wrap{height:100%;display:flex;flex-direction:column;align-items:center;background:radial-gradient(1200px 700px at 50% 0%,#232a4a,#0b0e1a 70%)}
+header{width:min(1280px,100%);display:flex;gap:14px;align-items:center;padding:8px 14px 4px}
+h1{font-size:21px;letter-spacing:.14em;margin:0;color:#ffd98a;text-shadow:0 2px 12px #000;white-space:nowrap}
+#obj{flex:1;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.obj{font:12px/1.2 system-ui,sans-serif;padding:5px 9px;border:1px solid #6b5a33;border-radius:20px;background:#171c33cc;color:#cfc4a5}
+.obj.done{color:#0e2417;background:#9fe8b1;border-color:#9fe8b1;font-weight:700}
+#clock{font:700 15px ui-monospace,monospace;color:#ffd98a;background:#171c33;border:1px solid #6b5a33;border-radius:8px;padding:5px 10px}
+button{font:600 13px system-ui,sans-serif;color:#ffe9b8;background:#2a2140;border:1px solid #8a6d35;border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:#3d2f5c}
+#stage{position:relative;width:min(1280px,100vw);flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tip{position:absolute;pointer-events:none;background:#0d1020e8;border:1px solid #ffd98a;color:#ffe9b8;font:600 13px system-ui,sans-serif;padding:4px 9px;border-radius:6px;display:none;z-index:5}
+#msg{width:min(1280px,100%);min-height:38px;padding:6px 16px;font-size:16.5px;font-style:italic;color:#ffe9b8;text-align:center;text-shadow:0 1px 4px #000}
+#inv{width:min(1280px,100%);display:flex;gap:10px;align-items:center;justify-content:center;padding:2px 12px 10px}
+#inv .lab{font:700 11px system-ui,sans-serif;letter-spacing:.2em;color:#a99a76}
+.slot{width:118px;height:52px;border:2px dashed #55482a;border-radius:10px;background:#141830;display:flex;align-items:center;gap:8px;padding:4px 9px;font:600 12px system-ui,sans-serif;color:#8f8468}
+.slot.full{border-style:solid;border-color:#c9a24d;color:#ffe9b8;cursor:pointer;background:#221c3a}
+.slot.sel{outline:3px solid #ffd98a}
+.slot .ic{font-size:26px}
+.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#05060fb8;z-index:10}
+.modal.open{display:flex}
+.panel{background:linear-gradient(160deg,#2b2344,#17142b);border:2px solid #c9a24d;border-radius:16px;padding:22px 26px;text-align:center;box-shadow:0 24px 70px #000;max-width:520px}
+.panel h2{margin:0 0 6px;color:#ffd98a;letter-spacing:.12em}
+.panel p{margin:6px 0 14px;color:#e8dcbc;font-size:15px}
+.dials{display:flex;gap:18px;justify-content:center;margin:10px 0}
+.dial{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dial .num{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a4a7a,#241d3d 70%);border:3px solid #c9a24d;font:700 30px ui-monospace,monospace;color:#ffd98a;display:flex;align-items:center;justify-content:center}
+.dial button{width:74px;padding:3px}
+.keys{display:grid;grid-template-columns:repeat(3,64px);gap:9px;justify-content:center;margin:12px 0}
+.keys button{font-size:20px;padding:12px 0}
+#pin{font:700 34px ui-monospace,monospace;letter-spacing:.45em;color:#9fe8b1;background:#0a1a12;border:1px solid #2e6b45;border-radius:10px;padding:8px 4px 8px 18px;min-height:58px}
+#title{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#05060f55,#05060fd9);text-align:center;padding:20px}
+#title h2{font-size:52px;margin:0;color:#ffd98a;letter-spacing:.1em;text-shadow:0 4px 30px #000}
+#title p{max-width:640px;font-size:18px;line-height:1.55;color:#f3e9d2}
+#title button{font-size:18px;padding:13px 34px;border-radius:12px}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap">
+<header><h1>🕰 THE CLOCKMAKER'S LAST HOUR</h1><div id="obj"></div><div id="clock">00:00</div>
+<button id="hintBtn">💡 Hint (H)</button><button id="restartBtn">↺ Restart</button></header>
+<div id="stage"><canvas id="cv" width="1280" height="720"></canvas><div id="tip"></div>
+<div id="title"><h2>THE CLOCKMAKER'S<br>LAST HOUR</h2>
+<p>Locked in old Bram's workshop at midnight. One room, three locks, and every clue
+already in plain sight. Find the keys, crack the safe dial and the door keypad —
+and walk out before the last hour runs out.</p>
+<p style="font:14px system-ui,sans-serif;color:#cfc4a5">🖱 Click anything that glows &nbsp;·&nbsp; select an inventory item, then click where to use it<br>
+⌨ 1–5 select item · H hint · Esc close · R restart</p>
+<button id="startBtn">▶ &nbsp;BEGIN THE ESCAPE</button></div>
+
+<div class="modal" id="safeModal"><div class="panel"><h2>🔐 WALL SAFE — DIAL</h2>
+<p>Three brass dials. The safe remembers an hour… and a count of stars.</p>
+<div class="dials" id="dials"></div>
+<button id="safeTry">TURN THE HANDLE</button> <button data-close>Step back (Esc)</button>
+<p id="safeMsg" style="min-height:20px"></p></div></div>
+
+<div class="modal" id="doorModal"><div class="panel"><h2>🚪 DOOR KEYPAD</h2>
+<p>Four digits glow somewhere in this room — but only in the dark.</p>
+<div id="pin">····</div><div class="keys" id="keys"></div>
+<button data-close>Step back (Esc)</button><p id="doorMsg" style="min-height:20px"></p></div></div>
+
+<div class="modal" id="winModal"><div class="panel"><h2>🌅 YOU ESCAPED!</h2>
+<p id="winText"></p><button id="againBtn">↺ Play again</button></div></div>
+</div>
+<div id="msg">Click BEGIN, then explore the room. Everything you need is in plain sight.</div>
+<div id="inv"><span class="lab">INVENTORY</span></div>
+</div>
+<script>
+"use strict";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=1280,H=720;
+// ---------- state ----------
+const ITEMS={brass:{ic:'🗝️',name:'Brass key'},driver:{ic:'🪛',name:'Screwdriver'},
+ note:{ic:'📜',name:'Torn note'},silver:{ic:'🔑',name:'Silver key'},iron:{ic:'🗝️',name:'Iron key'}};
+let S;
+function fresh(){return{started:false,t0:0,elapsed:0,inv:[],sel:null,lamp:true,
+ plant:false,drawer:false,safe:false,vent:false,clockSeen:false,paintSeen:false,booksSeen:false,
+ doorSilver:false,doorIron:false,doorPin:false,escaped:false,hints:0,clicks:0};}
+S=fresh();
+const OBJECTIVES=[['drawer','1 · Desk drawer'],['safe','2 · Wall safe'],['vent','3 · Iron key'],['escaped','4 · Escape!']];
+function objectives(){document.getElementById('obj').innerHTML=OBJECTIVES.map(([k,t])=>
+ `<span class="obj ${S[k]?'done':''}">${S[k]?'✓ ':''}${t}</span>`).join('');}
+function say(t){document.getElementById('msg').textContent=t;}
+function give(id){if(!S.inv.includes(id)){S.inv.push(id);renderInv();}}
+function has(id){return S.inv.includes(id);}
+function renderInv(){const el=document.getElementById('inv');
+ el.innerHTML='<span class="lab">INVENTORY</span>'+[0,1,2,3,4].map(i=>{const id=S.inv[i];
+  return id?`<div class="slot full ${S.sel===id?'sel':''}" data-item="${id}"><span class="ic">${ITEMS[id].ic}</span>${ITEMS[id].name}</div>`
+           :`<div class="slot"><span class="ic">·</span>empty</div>`;}).join('');
+ el.querySelectorAll('[data-item]').forEach(d=>d.onclick=()=>{S.sel=S.sel===d.dataset.item?null:d.dataset.item;
+  say(S.sel?`Holding the ${ITEMS[S.sel].name}. Now click where to use it.`:'Put it back in your pocket.');renderInv();});}
+// ---------- hotspots (x,y,w,h,label,action) ----------
+const HOT=[
+ [70,430,120,150,'Potted fern',actPlant],
+ [250,470,270,130,'Desk & drawer 🔒',actDrawer],
+ [300,150,210,150,'Painting: “Three Stars”',actPainting],
+ [560,120,130,430,'Grandfather clock — stopped',actClock],
+ [730,140,230,330,'Bookshelf',actBooks],
+ [985,150,150,150,'Wall safe 🔐 dial',actSafe],
+ [1000,470,110,90,'Vent grate',actVent],
+ [1140,180,125,420,'The door — 3 locks 🚪',actDoor],
+ [470,300,70,150,'Desk lamp',actLamp],
+ [90,110,150,190,'Window — full moon',()=>say('A full moon over the rooftops. Freedom is right there — behind three locks.')],
+ [520,600,300,80,'Patterned rug',()=>say('The rug’s border repeats: star, key, star, key… Bram loved patterns. And hiding things in them.')],
+];
+function actPlant(){if(!S.plant){S.plant=true;give('brass');
+ say('Under the fern’s pot: a small BRASS KEY, still warm from the soil. (Added to inventory)');}
+ else say('Just soil and a very judgmental fern now.');}
+function actDrawer(){if(S.drawer){say('The drawer holds pencils, string, and a smell of cedar. Nothing else.');return;}
+ if(has('brass')){S.drawer=true;give('driver');give('note');objectives();
+  say('The brass key turns! Inside: a SCREWDRIVER and a torn note — “The clock stopped when she left. The safe remembers the hour, and the stars she counted.”');}
+ else say('Locked. A small brass keyhole winks at you. Something small and brass must be hiding nearby…');}
+function actPainting(){S.paintSeen=true;
+ say('“Three Stars over the Harbour.” Three bright stars — and a tiny painted clock in the corner, hands at the same stopped hour.');}
+function actClock(){S.clockSeen=true;
+ say('The grandfather clock stopped at 7:14. Its pendulum hangs still, mid-swing, like it is holding its breath.');}
+function actBooks(){S.booksSeen=true;
+ say('Clockmaking manuals, tide tables, a cookbook. One spine is lettered in gold: “What the dark shows, the light hides.”');}
+function actSafe(){if(S.safe){say('The safe stands open and empty. The silver key is yours.');return;}
+ openModal('safeModal');}
+function actVent(){if(S.vent){say('The vent is open. Dust, darkness, and the faint smell of rain.');return;}
+ if(has('driver')){S.vent=true;give('iron');objectives();
+  say('Four screws, one screwdriver, thirty seconds. Taped inside the vent: a heavy IRON KEY. Bram trusted no single hiding place.');}
+ else say('A vent grate, screwed shut with four flat screws. If only you had a tool for that…');}
+function actLamp(){S.lamp=!S.lamp;
+ say(S.lamp?'Lamp on. The room is warm and ordinary again.'
+   :'Lamp OFF. In the moonlight, faint glowing digits appear on the wallpaper above the door: 4 · 2 · 9 · 1 — hidden in plain sight all along!');}
+function actDoor(){
+ if(!S.doorSilver&&has('silver')){S.doorSilver=true;say('Silver key in the top lock — CLICK. One of three.');return;}
+ if(!S.doorIron&&has('iron')){S.doorIron=true;say('Iron key in the bottom lock — CLUNK. Two of three. Only the keypad remains.');return;}
+ if(S.doorSilver&&S.doorIron&&!S.doorPin){openModal('doorModal');return;}
+ const miss=[];if(!S.doorSilver)miss.push('top lock (silver?)');if(!S.doorIron)miss.push('bottom lock (iron?)');if(!S.doorPin)miss.push('keypad');
+ say('Three locks guard this door. Still shut: '+miss.join(', ')+'.');}
+// ---------- modals ----------
+let dial=[0,0,0],pin='';
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
+const dialsEl=document.getElementById('dials');
+function renderDials(){dialsEl.innerHTML=dial.map((v,i)=>
+ `<div class="dial"><button data-d="${i},1">▲</button><div class="num">${String(v).padStart(2,'0')}</div><button data-d="${i},-1">▼</button></div>`).join('');
+ dialsEl.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.d.split(',').map(Number);
+  dial[i]=(dial[i]+d+60)%60;renderDials();});}
+renderDials();
+document.getElementById('safeTry').onclick=()=>{
+ if(dial[0]===7&&dial[1]===14&&dial[2]===3){S.safe=true;give('silver');objectives();closeModals();
+  say('07 – 14 – 03. The hour the clock stopped, and her three stars. The safe sighs open: a SILVER KEY on green velvet.');}
+ else document.getElementById('safeMsg').textContent='The handle refuses. Somewhere, a clock that stopped at 7:14 is laughing at you. (And how many stars?)';};
+const keysEl=document.getElementById('keys');
+keysEl.innerHTML=[1,2,3,4,5,6,7,8,9,'⌫',0,'⏎'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
+function renderPin(){document.getElementById('pin').textContent=(pin+'····').slice(0,4);}
+keysEl.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+ if(k==='⌫')pin=pin.slice(0,-1);else if(k==='⏎')tryPin();else if(pin.length<4)pin+=k;
+ renderPin();if(pin.length===4)tryPin();});
+function tryPin(){if(pin==='4291'){S.doorPin=true;closeModals();escapeRoom();}
+ else{document.getElementById('doorMsg').textContent='✖ Wrong code. The digits are in this room — try looking with the lamp OFF.';pin='';renderPin();}}
+function escapeRoom(){S.escaped=true;objectives();const t=fmt(S.elapsed);
+ document.getElementById('winText').innerHTML=
+ `Silver key, iron key, and the code the dark was hiding — the door swings wide.<br><br>
+  ⏱ Escaped in <b>${t}</b> · 🖱 ${S.clicks} clicks · 💡 ${S.hints} hints<br>
+  Bram would have approved. He hid everything in plain sight, after all.`;
+ openModal('winModal');say('🌅 Dawn, fresh air, freedom. You escaped the Clockmaker’s room!');}
+// ---------- input ----------
+let mouse={x:-99,y:-99};
+function pos(e){const r=cv.getBoundingClientRect();
+ return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+cv.addEventListener('mousemove',e=>{mouse=pos(e);const tip=document.getElementById('tip');
+ const h=HOT.find(h=>mouse.x>=h[0]&&mouse.x<=h[0]+h[2]&&mouse.y>=h[1]&&mouse.y<=h[1]+h[3]);
+ if(h&&S.started&&!S.escaped){tip.style.display='block';tip.textContent=h[4];
+  tip.style.left=(e.clientX-cv.getBoundingClientRect().left+14)+'px';
+  tip.style.top=(e.clientY-cv.getBoundingClientRect().top+10)+'px';cv.style.cursor='pointer';}
+ else{tip.style.display='none';cv.style.cursor='default';}});
+cv.addEventListener('click',e=>{if(!S.started||S.escaped)return;const p=pos(e);S.clicks++;
+ const h=HOT.find(h=>p.x>=h[0]&&p.x<=h[0]+h[2]&&p.y>=h[1]&&p.y<=h[1]+h[3]);
+ if(h)h[5]();else say('Dust, ticking silence, and wallpaper. The interesting things glow when you hover them.');});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')closeModals();
+ else if(e.key==='h'||e.key==='H')hint();
+ else if(e.key==='r'||e.key==='R')restart();
+ else if(/^[1-5]$/.test(e.key)&&S.inv[+e.key-1]){S.sel=S.inv[+e.key-1];renderInv();}
+ else if(/^[0-9]$/.test(e.key)&&document.getElementById('doorModal').classList.contains('open')){
+  if(pin.length<4){pin+=e.key;renderPin();if(pin.length===4)tryPin();}}});
+function hint(){S.hints++;
+ say(!has('brass')?'💡 Hint: gardeners and clockmakers both hide keys under pots.'
+  :!S.drawer?'💡 Hint: that brass key fits something in the desk.'
+  :!S.safe?'💡 Hint: safe dial = the stopped hour (7, 14) … then count the painting’s bright stars.'
+  :!S.vent?'💡 Hint: a screwdriver loves a vent grate.'
+  :!(S.doorSilver&&S.doorIron)?'💡 Hint: silver key top lock, iron key bottom lock — click the door twice.'
+  :'💡 Hint: turn the desk LAMP OFF and look above the door.');}
+document.getElementById('hintBtn').onclick=hint;
+function restart(){const keep=S.started;S=fresh();S.started=keep;S.t0=performance.now();
+ dial=[0,0,0];pin='';renderDials();renderPin();renderInv();objectives();closeModals();
+ document.getElementById('title').classList.toggle('hidden',keep);
+ say('Midnight again. One room, three locks, every clue in plain sight.');}
+document.getElementById('restartBtn').onclick=restart;
+document.getElementById('againBtn').onclick=restart;
+document.getElementById('startBtn').onclick=()=>{S.started=true;S.t0=performance.now();
+ document.getElementById('title').classList.add('hidden');
+ say('Locked in. Explore: hover to find what glows, click to examine. Start anywhere — the fern looks smug.');};
+function fmt(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function star(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();
+ for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;
+  ctx[i?'lineTo':'moveTo'](x+Math.cos(a)*rad,y+Math.sin(a)*rad);}ctx.closePath();ctx.fill();}
+const BOOKC=['#a63d40','#2e6f8e','#c9a24d','#4a7c59','#6b4a8e','#b5651d','#37505c','#8e2e5a','#517a3a','#94552e'];
+function draw(t){
+ // walls & floor
+ const wall=ctx.createLinearGradient(0,0,0,620);wall.addColorStop(0,S.lamp?'#3a3358':'#1c2038');
+ wall.addColorStop(1,S.lamp?'#57466e':'#262b47');ctx.fillStyle=wall;ctx.fillRect(0,0,W,620);
+ ctx.strokeStyle='rgba(255,217,138,.07)';ctx.lineWidth=1;
+ for(let x=30;x<W;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,620);ctx.stroke();}
+ for(let y=40;y<620;y+=64)for(let x=62;x<W;x+=64)star(x,y,5,'rgba(255,217,138,.10)');
+ const fl=ctx.createLinearGradient(0,620,0,H);fl.addColorStop(0,'#5a3d26');fl.addColorStop(1,'#33200f');
+ ctx.fillStyle=fl;ctx.fillRect(0,620,W,100);
+ ctx.strokeStyle='rgba(0,0,0,.45)';for(let x=-200;x<W+200;x+=90){ctx.beginPath();ctx.moveTo(x,620);ctx.lineTo(x-60,H);ctx.stroke();}
+ ctx.fillStyle='#241a38';ctx.fillRect(0,606,W,14);
+ // rug
+ ctx.save();ctx.translate(670,668);ctx.scale(1,.32);
+ ctx.fillStyle='#6e2434';ctx.beginPath();ctx.arc(0,0,300,0,7);ctx.fill();
+ ctx.strokeStyle='#c9a24d';ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,278,0,7);ctx.stroke();
+ ctx.strokeStyle='#e8dcbc';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,238,0,7);ctx.stroke();
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2;star(Math.cos(a)*258,Math.sin(a)*258,15,'#ffd98a');}
+ ctx.restore();
+ // window + moonlight
+ ctx.fillStyle='#101736';rr(90,110,150,190,8);ctx.fill();
+ ctx.strokeStyle='#8a6d35';ctx.lineWidth=7;rr(90,110,150,190,8);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(165,110);ctx.lineTo(165,300);ctx.moveTo(90,205);ctx.lineTo(240,205);ctx.stroke();
+ ctx.fillStyle='#f6ead0';ctx.beginPath();ctx.arc(198,152,26,0,7);ctx.fill();
+ ctx.fillStyle='#101736';ctx.beginPath();ctx.arc(186,144,22,0,7);ctx.fill();
+ for(let i=0;i<26;i++)star(100+(i*47)%132,122+(i*61)%166,2.4,'#fff8');
+ const beam=ctx.createLinearGradient(240,200,760,680);
+ beam.addColorStop(0,'rgba(190,210,255,.20)');beam.addColorStop(1,'rgba(190,210,255,0)');
+ ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(240,140);ctx.lineTo(240,300);ctx.lineTo(820,700);ctx.lineTo(430,700);ctx.closePath();ctx.fill();
+ // painting: three stars
+ ctx.fillStyle='#0e2a3d';rr(300,150,210,150,4);ctx.fill();
+ const sea=ctx.createLinearGradient(0,240,0,300);sea.addColorStop(0,'#17506e');sea.addColorStop(1,'#0a2c42');
+ ctx.fillStyle=sea;ctx.fillRect(308,238,194,54);
+ ctx.fillStyle='#f6ead0';ctx.beginPath();ctx.arc(462,190,17,0,7);ctx.fill();
+ [[350,185],[405,168],[448,215]].forEach(([x,y],i)=>star(x,y,13+((t/500+i)%2),'#ffe98a'));
+ ctx.fillStyle='#1c1408';ctx.beginPath();ctx.moveTo(360,262);ctx.lineTo(430,262);ctx.lineTo(415,278);ctx.lineTo(372,278);ctx.closePath();ctx.fill();
+ ctx.fillRect(392,228,4,34);ctx.fillStyle='#e8dcbc';ctx.beginPath();ctx.moveTo(396,230);ctx.lineTo(396,258);ctx.lineTo(420,258);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#c9a24d';ctx.lineWidth=9;rr(300,150,210,150,4);ctx.stroke();
+ ctx.fillStyle='#ffd98a';ctx.font='italic 13px Georgia';ctx.textAlign='center';ctx.fillText('“Three Stars”',405,322);
+ // desk
+ ctx.fillStyle='#4a2f1a';rr(250,470,270,26,4);ctx.fill();
+ ctx.fillStyle='#3a2413';ctx.fillRect(262,496,246,104);
+ ctx.fillStyle=S.drawer?'#5d3d20':'#4a2f1a';rr(330,512,150,62,5);ctx.fill();
+ ctx.strokeStyle='#c9a24d';ctx.lineWidth=2;rr(330,512,150,62,5);ctx.stroke();
+ ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(405,543,7,0,7);ctx.fill();
+ if(S.drawer){ctx.fillStyle='#241608';ctx.fillRect(338,520,134,20);
+  ctx.fillStyle='#e8dcbc';ctx.font='11px system-ui';ctx.fillText('screwdriver · note ✓',405,534);}
+ else{ctx.fillStyle='#ffd98a';ctx.font='15px system-ui';ctx.fillText('🔒',405,585);}
+ // papers, ink, gears on desk
+ ctx.fillStyle='#e8dcbc';ctx.save();ctx.translate(300,458);ctx.rotate(-.08);ctx.fillRect(-34,-12,68,24);ctx.restore();
+ ctx.strokeStyle='#8a7a55';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(276,452+i*7);ctx.lineTo(322,452+i*7);ctx.stroke();}
+ ctx.fillStyle='#141830';rr(452,442,26,28,4);ctx.fill();ctx.fillStyle='#7ab8ff';ctx.fillRect(458,448,14,5);
+ ctx.strokeStyle='#c9a24d';ctx.lineWidth=5;ctx.beginPath();ctx.arc(430,456,13,0,7);ctx.stroke();
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2+t/4000;ctx.beginPath();
+  ctx.moveTo(430+Math.cos(a)*13,456+Math.sin(a)*13);ctx.lineTo(430+Math.cos(a)*19,456+Math.sin(a)*19);ctx.stroke();}
+ // lamp
+ ctx.strokeStyle='#222';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(505,470);ctx.lineTo(505,392);ctx.stroke();
+ ctx.fillStyle=S.lamp?'#ffb84d':'#4a4038';ctx.beginPath();
+ ctx.moveTo(472,392);ctx.lineTo(538,392);ctx.lineTo(522,348);ctx.lineTo(488,348);ctx.closePath();ctx.fill();
+ if(S.lamp){const g=ctx.createRadialGradient(505,395,10,505,395,340);
+  g.addColorStop(0,'rgba(255,190,90,.5)');g.addColorStop(1,'rgba(255,190,90,0)');
+  ctx.fillStyle=g;ctx.fillRect(150,60,720,640);}
+ // fern
+ ctx.fillStyle='#8e4a2e';ctx.beginPath();ctx.moveTo(92,560);ctx.lineTo(178,560);ctx.lineTo(164,618);ctx.lineTo(106,618);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#a85a38';ctx.fillRect(86,542,98,20);
+ ctx.strokeStyle='#3f7d4a';ctx.lineWidth=5;ctx.lineCap='round';
+ for(let i=0;i<11;i++){const a=-Math.PI/2+(i-5)*.24,len=72+((i*37)%46);
+  ctx.beginPath();ctx.moveTo(135,545);ctx.quadraticCurveTo(135+Math.cos(a)*len*.6,545+Math.sin(a)*len*.8,
+   135+Math.cos(a)*len,545+Math.sin(a)*len+26);ctx.stroke();}
+ if(!S.plant){ctx.font='20px system-ui';ctx.fillText('✨',168,552);}
+ // grandfather clock 7:14
+ ctx.fillStyle='#3a2413';rr(560,120,130,500,10);ctx.fill();
+ ctx.strokeStyle='#c9a24d';ctx.lineWidth=3;rr(560,120,130,500,10);ctx.stroke();
+ ctx.fillStyle='#f3e9d2';ctx.beginPath();ctx.arc(625,196,52,0,7);ctx.fill();
+ ctx.strokeStyle='#8a6d35';ctx.lineWidth=5;ctx.beginPath();ctx.arc(625,196,52,0,7);ctx.stroke();
+ ctx.fillStyle='#2a2140';ctx.font='700 15px Georgia';ctx.textAlign='center';
+ ['XII','III','VI','IX'].forEach((n,i)=>{const a=i*Math.PI/2-Math.PI/2;
+  ctx.fillText(n,625+Math.cos(a)*38,202+Math.sin(a)*38);});
+ const ha=((7+14/60)/12)*Math.PI*2-Math.PI/2,ma=(14/60)*Math.PI*2-Math.PI/2;
+ ctx.strokeStyle='#1c1408';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(625,196);
+ ctx.lineTo(625+Math.cos(ha)*28,196+Math.sin(ha)*28);ctx.stroke();
+ ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(625,196);
+ ctx.lineTo(625+Math.cos(ma)*42,196+Math.sin(ma)*42);ctx.stroke();
+ ctx.fillStyle='#c9a24d';ctx.beginPath();ctx.arc(625,196,6,0,7);ctx.fill();
+ ctx.fillStyle='#ffd98a';ctx.font='700 17px ui-monospace,monospace';ctx.fillText('7:14',625,278);
+ ctx.fillStyle='#1c1408';rr(588,300,74,250,36);ctx.fill();
+ ctx.strokeStyle='#8a6d35';ctx.lineWidth=3;rr(588,300,74,250,36);ctx.stroke();
+ const swing=Math.sin(t/900)*.16; // faint ghost-swing: it remembers
+ ctx.save();ctx.translate(625,318);ctx.rotate(swing);
+ ctx.strokeStyle='#c9a24d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,170);ctx.stroke();
+ ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(0,190,24,0,7);ctx.fill();
+ ctx.fillStyle='#8a6d35';ctx.beginPath();ctx.arc(0,190,14,0,7);ctx.fill();ctx.restore();
+ // bookshelf
+ ctx.fillStyle='#33200f';rr(730,140,230,330,6);ctx.fill();
+ for(let s=0;s<4;s++){const y=150+s*80;ctx.fillStyle='#241608';ctx.fillRect(740,y,210,66);
+  let x=746;let i=0;while(x<938){const bw=13+((s*31+i*17)%14),bh=44+((s*13+i*23)%18);
+   ctx.fillStyle=BOOKC[(s*3+i)%BOOKC.length];ctx.fillRect(x,y+66-bh,bw,bh);
+   ctx.fillStyle='rgba(255,217,138,.75)';ctx.fillRect(x+2,y+70-bh,bw-4,3);x+=bw+2;i++;}
+  ctx.fillStyle='#4a2f1a';ctx.fillRect(736,y+66,218,9);}
+ ctx.fillStyle='#ffd98a';ctx.font='italic 12px Georgia';ctx.fillText('“what the dark shows…”',845,492);
+ // safe
+ ctx.fillStyle='#2c3242';rr(985,150,150,150,10);ctx.fill();
+ ctx.strokeStyle=S.safe?'#9fe8b1':'#9aa7bd';ctx.lineWidth=4;rr(985,150,150,150,10);ctx.stroke();
+ ctx.fillStyle=S.safe?'#0e2417':'#1a1f2c';rr(1000,165,120,120,8);ctx.fill();
+ if(S.safe){ctx.font='34px system-ui';ctx.fillText('🔑',1060,232);
+  ctx.fillStyle='#9fe8b1';ctx.font='700 13px system-ui';ctx.fillText('OPEN ✓',1060,262);}
+ else{ctx.strokeStyle='#c9a24d';ctx.lineWidth=5;ctx.beginPath();ctx.arc(1060,218,38,0,7);ctx.stroke();
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;ctx.beginPath();
+   ctx.moveTo(1060+Math.cos(a)*30,218+Math.sin(a)*30);ctx.lineTo(1060+Math.cos(a)*38,218+Math.sin(a)*38);ctx.stroke();}
+  ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(1060,218,9,0,7);ctx.fill();
+  ctx.font='700 14px ui-monospace,monospace';ctx.fillText('07·14·?',1060,282);}
+ // vent
+ ctx.fillStyle='#232838';rr(1000,470,110,90,6);ctx.fill();
+ ctx.strokeStyle='#9aa7bd';ctx.lineWidth=3;rr(1000,470,110,90,6);ctx.stroke();
+ ctx.strokeStyle='#0d1020';ctx.lineWidth=6;
+ for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(1012,490+i*17);ctx.lineTo(1098,490+i*17);ctx.stroke();}
+ if(S.vent){ctx.font='26px system-ui';ctx.fillText('🗝️',1055,522);}
+ [[1008,478],[1102,478],[1008,552],[1102,552]].forEach(([x,y])=>{
+  ctx.fillStyle='#c9a24d';ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();});
+ // glowing code above door (dark only) / faint wallpaper stars (light)
+ if(!S.lamp){ctx.save();ctx.shadowColor='#7dffb0';ctx.shadowBlur=22;
+  ctx.fillStyle='#a9ffc4';ctx.font='700 34px ui-monospace,monospace';
+  ctx.fillText('4 2 9 1',1196,152);ctx.restore();}
+ else{ctx.fillStyle='rgba(255,217,138,.35)';ctx.font='15px Georgia';
+  ctx.fillText('✦ ✦ ✦ ✦',1202,150);}
+ // door with 3 locks
+ const open=S.escaped;
+ ctx.fillStyle=open?'#ffe9b8':'#4a2c17';rr(1140,180,125,426,8);ctx.fill();
+ if(open){const g=ctx.createLinearGradient(1140,0,1265,0);
+  g.addColorStop(0,'rgba(255,200,110,.0)');g.addColorStop(1,'rgba(255,220,150,.95)');
+  ctx.fillStyle=g;ctx.fillRect(1140,180,125,426);
+  ctx.font='44px system-ui';ctx.fillText('🌅',1202,400);}
+ else{ctx.strokeStyle='#2c1a0c';ctx.lineWidth=4;
+  [205,320,435].forEach(y=>{rr(1158,y,89,96,6);ctx.stroke();});
+  const locks=[[250,S.doorSilver,'silver'],[392,S.doorPin,'keypad'],[520,S.doorIron,'iron']];
+  locks.forEach(([y,done])=>{ctx.fillStyle=done?'#9fe8b1':'#c9a24d';
+   ctx.beginPath();ctx.arc(1202,y,17,0,7);ctx.fill();
+   ctx.fillStyle='#241608';ctx.font='17px system-ui';ctx.fillText(done?'✓':'🔒',1202,y+6);});
+  ctx.fillStyle='#ffd98a';ctx.font='700 13px system-ui';
+  ctx.fillText('3 LOCKS',1202,168+18);}
+ // sleeping cat on rug
+ ctx.font='40px system-ui';ctx.fillText('🐈',560,682);
+ ctx.fillStyle='rgba(255,233,184,.8)';ctx.font='italic 15px Georgia';
+ ctx.fillText('z z',600,650+Math.sin(t/600)*3);
+ // hover glow
+ if(S.started&&!S.escaped){const h=HOT.find(h=>mouse.x>=h[0]&&mouse.x<=h[0]+h[2]&&mouse.y>=h[1]&&mouse.y<=h[1]+h[3]);
+  if(h){ctx.save();ctx.strokeStyle='rgba(255,217,138,'+(.65+.3*Math.sin(t/180))+')';
+   ctx.lineWidth=3;ctx.setLineDash([9,7]);rr(h[0],h[1],h[2],h[3],12);ctx.stroke();ctx.restore();}}
+ // dust motes
+ ctx.fillStyle='rgba(255,240,200,.5)';
+ for(let i=0;i<40;i++){const x=(i*173+t/40*(1+i%3))%W,y=80+(i*97)%520+Math.sin(t/900+i)*8;
+  ctx.fillRect(x,y,2,2);}
+ if(!S.lamp){ctx.fillStyle='rgba(4,6,20,.42)';ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(165,205,20,165,205,520);
+  g.addColorStop(0,'rgba(170,200,255,.25)');g.addColorStop(1,'rgba(170,200,255,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+}
+// ---------- loop / timer ----------
+function frame(t){draw(t);
+ if(S.started&&!S.escaped)S.elapsed=performance.now()-S.t0;
+ document.getElementById('clock').textContent='⏱ '+fmt(S.elapsed);
+ requestAnimationFrame(frame);}
+objectives();renderInv();renderPin();
+// screenshot presets (?shot=room|safe|dark|win) — real game states
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot){S.started=true;S.t0=performance.now()-754000;
+ document.getElementById('title').classList.add('hidden');
+ if(shot==='room')say('Locked in at midnight. One room, three locks — and every clue already in plain sight. The fern looks smug.');
+ if(shot!=='room'){S.plant=true;S.drawer=true;give('brass');give('driver');give('note');}
+ if(shot==='safe'){dial=[7,14,0];renderDials();openModal('safeModal');
+  say('The safe dial: 07 – 14 – and one number still missing. The painting knows.');}
+ if(shot==='dark'){S.safe=true;S.vent=true;give('silver');give('iron');S.doorSilver=true;S.doorIron=true;S.lamp=false;
+  say('Lamp off — and there it is, glowing above the door all along: 4 · 2 · 9 · 1');}
+ if(shot==='win'){S.safe=true;S.vent=true;give('silver');give('iron');
+  S.doorSilver=S.doorIron=S.doorPin=true;S.elapsed=754000;escapeRoom();}
+ objectives();renderInv();}
+requestAnimationFrame(frame);
+</script></body></html>
